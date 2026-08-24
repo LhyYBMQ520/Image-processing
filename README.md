@@ -1,6 +1,6 @@
 # Pillow 图像处理工具箱
 
-基于 **Python + Pillow + FastAPI** 的一站式在线图像处理工具库，把 Pillow 原生支持的常用功能全部实现在网页上便捷使用。纯免费、无需登录、图片临时保存自动清理。
+基于 **Python + Pillow + FastAPI** 的一站式在线图像处理工具库，把 Pillow 原生支持的常用功能全部实现在网页上便捷使用。免费且无需登录、图片临时保存自动清理。
 
 > 🖼️ 前端：HTML + Tailwind CSS（本地 pnpm 构建，无 CDN）+ 原生 JS + Font Awesome 7.2.0（本地图标库）
 
@@ -21,7 +21,7 @@
 - **现代 UI**：深色 / 浅色双主题切换、原图 vs 处理后左右分栏对比、拖拽上传
 - **实时预览**：滑块 / 输入框 / 下拉 / 颜色选择器 / 九宫格位置，参数实时生效
 - **批量处理**：多图批量执行同一操作，支持打包 ZIP 下载
-- **移动端适配**、上传大小限制提示
+- **适配**：移动端适配、上传大小限制提示
 - **大图优化**：JPEG 大图启用 Pillow `Image.draft()` 分块加载
 - **安全**：解压炸弹防护、格式校验、友好错误提示、临时文件定时清理
 
@@ -44,9 +44,8 @@
 ```
 Image-processing/
 ├── run.py                    # 启动脚本：python run.py
-├── config.toml               # 首次启动自动生成的本地配置（不提交到 Git）
+├── config.toml               # 首次启动自动生成的本地配置
 ├── requirements.txt          # Python 依赖
-├── Pillow常用功能整理.md      # Pillow 能力参考文档
 │
 ├── app/                      # 后端
 │   ├── main.py               # FastAPI 应用：页面路由 + 处理 API + 文件服务
@@ -90,10 +89,9 @@ Image-processing/
 
 ## 🚀 安装与运行
 
-### 1. 安装后端依赖
+### 1. 安装后端依赖（推荐在独立的 conda 环境中使用）
 
 ```bash
-# 使用你的 conda 环境（已预装 Pillow 12.3.0）
 pip install -r requirements.txt
 ```
 
@@ -120,6 +118,14 @@ python run.py
 - IPv6：`http://[::1]:8000`（局域网访问时替换为服务器 IPv6 地址）
 
 首次启动会根据内置默认值自动生成根目录下的 `config.toml`。如需修改监听地址、端口或临时文件策略，编辑该文件后重启服务即可；该文件默认被 Git 忽略。
+
+### 4. 运行测试
+
+项目包含回归测试，覆盖上传校验、结果打包、参数边界和 RGBA 透明度等关键行为。执行：
+
+```bash
+python -m unittest discover -s tests -q
+```
 
 ---
 
@@ -214,4 +220,3 @@ Tool("my_tool", "我的工具", "adjust", "工具描述", "fa-solid fa-star",
 
 - [Pillow 官方文档](https://pillow.readthedocs.io/en/stable/)
 - [FastAPI 官方文档](https://fastapi.tiangolo.com)
-- 项目内 `Pillow常用功能整理.md`：Pillow 常用能力速查
