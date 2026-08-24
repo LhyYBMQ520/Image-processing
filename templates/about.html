@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}关于 - Pillow 图像处理工具箱{% endblock %}
+{% block content %}
+
+<div class="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+  <div class="mb-10 text-center">
+    <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-600 text-3xl text-white"><i class="fa-solid fa-image"></i></div>
+    <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">关于本项目</h1>
+    <p class="mt-3 text-slate-600 dark:text-slate-300">Pillow 图像处理工具箱</p>
+  </div>
+
+  <div class="space-y-6">
+    <section class="card p-6">
+      <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white"><i class="fa-solid fa-circle-info text-brand-600"></i> 项目介绍</h2>
+      <p class="leading-relaxed text-slate-600 dark:text-slate-300">
+        这是一个基于 <strong>Python + Pillow + FastAPI</strong> 的一站式在线图像处理工具库，
+        把 Pillow 原生支持的常用功能（格式转换、几何变换、滤镜、增强、调色、水印、通道运算、信息统计等）
+        全部实现在网页上便捷使用。
+      </p>
+      <ul class="mt-4 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+        <li class="flex items-start gap-2"><i class="fa-solid fa-check mt-1 text-emerald-500"></i> 后端所有图像处理逻辑均由 Pillow 实现，不依赖任何其它图像库</li>
+        <li class="flex items-start gap-2"><i class="fa-solid fa-check mt-1 text-emerald-500"></i> 前端本地构建 Tailwind CSS + Font Awesome，无 CDN 依赖</li>
+        <li class="flex items-start gap-2"><i class="fa-solid fa-check mt-1 text-emerald-500"></i> 深色/浅色双主题、拖拽上传、实时预览、批量处理</li>
+        <li class="flex items-start gap-2"><i class="fa-solid fa-check mt-1 text-emerald-500"></i> 临时文件自动清理，保护隐私与服务器资源</li>
+      </ul>
+    </section>
+
+    <section class="card p-6">
+      <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white"><i class="fa-solid fa-feather text-brand-600"></i> Pillow 简介</h2>
+      <p class="leading-relaxed text-slate-600 dark:text-slate-300">
+        Pillow 是 Python Imaging Library (PIL) 的友好分支，提供广泛的图像处理能力与文件格式支持，
+        是 Python 生态中最流行的图像处理库。它拥有高效的内存表示和强大的处理能力，
+        可读取 50 多种格式，并支持常用的交换与展示格式写入。
+      </p>
+    </section>
+
+    <section class="card p-6">
+      <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white"><i class="fa-solid fa-cube text-brand-600"></i> 技术栈</h2>
+      <div class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><p class="font-semibold text-slate-900 dark:text-white">后端</p><p class="mt-1 text-slate-500 dark:text-slate-400">Python · FastAPI · Pillow</p></div>
+        <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><p class="font-semibold text-slate-900 dark:text-white">前端</p><p class="mt-1 text-slate-500 dark:text-slate-400">HTML · Tailwind CSS · JS</p></div>
+        <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><p class="font-semibold text-slate-900 dark:text-white">图标</p><p class="mt-1 text-slate-500 dark:text-slate-400">Font Awesome 7.2.0</p></div>
+        <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><p class="font-semibold text-slate-900 dark:text-white">配置</p><p class="mt-1 text-slate-500 dark:text-slate-400">config.toml</p></div>
+        <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><p class="font-semibold text-slate-900 dark:text-white">构建</p><p class="mt-1 text-slate-500 dark:text-slate-400">pnpm + Tailwind</p></div>
+      </div>
+    </section>
+
+    <section class="card p-6">
+      <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white"><i class="fa-solid fa-link text-brand-600"></i> 相关链接</h2>
+      <ul class="space-y-2 text-sm">
+        <li><a class="text-brand-600 hover:underline" href="https://pillow.readthedocs.io" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Pillow 官方文档</a></li>
+        <li><a class="text-brand-600 hover:underline" href="https://github.com/python-pillow/Pillow" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Pillow GitHub 仓库</a></li>
+        <li><a class="text-brand-600 hover:underline" href="https://fastapi.tiangolo.com" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> FastAPI 官方文档</a></li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+{% endblock %}

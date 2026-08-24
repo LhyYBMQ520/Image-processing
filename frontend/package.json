@@ -1,0 +1,13 @@
+{
+  "name": "pillow-toolbox-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pillow 图像处理工具箱前端构建（仅用于本地编译 Tailwind CSS）",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i ./src/input.css -o ../static/css/app.css --minify",
+    "watch": "tailwindcss -c tailwind.config.js -i ./src/input.css -o ../static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

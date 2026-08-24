@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}工具 - Pillow 图像处理工具箱{% endblock %}
+{% block content %}
+
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6" data-tool-id="{{ tool_id }}">
+  <a href="/tools" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline">
+    <i class="fa-solid fa-arrow-left"></i> 返回工具箱
+  </a>
+
+  <div class="mb-6 animate-fade-in">
+    <div class="flex items-center gap-3">
+      <span id="tool-icon" class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-xl text-white"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+      <div>
+        <h1 id="tool-title" class="text-2xl font-bold text-slate-900 dark:text-white">加载中…</h1>
+        <p id="tool-desc" class="mt-0.5 text-sm text-slate-500 dark:text-slate-400"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <!-- 左侧：上传 + 参数 -->
+    <div class="space-y-6 lg:col-span-4">
+      <div id="upload-panel" class="card p-5"></div>
+      <div id="params-panel" class="card p-5"></div>
+    </div>
+    <!-- 右侧：预览 + 批量 -->
+    <div class="space-y-6 lg:col-span-8">
+      <div id="preview-panel" class="card p-5"></div>
+      <div id="batch-panel" class="card hidden p-5"></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}<script src="/static/js/tool.js"></script>{% endblock %}

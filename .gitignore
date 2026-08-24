@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Application runtime data (uploaded files, processing results, temporary files)
+/storage/
+
+# Local runtime configuration (generated on first startup)
+/config.toml
