@@ -70,8 +70,9 @@ def _ensure_config_file() -> None:
         return
     try:
         # Exclusive creation avoids overwriting a file created by another worker.
-        with CONFIG_PATH.open("x", encoding="utf-8", newline="") as stream:
-            stream.write(_DEFAULT_CONFIG_TEXT.replace("\n", "\r\n"))
+        # 使用系统默认换行：Windows 写入 CRLF，Linux/macOS 写入 LF。
+        with CONFIG_PATH.open("x", encoding="utf-8") as stream:
+            stream.write(_DEFAULT_CONFIG_TEXT)
     except FileExistsError:
         pass
     except OSError as exc:
