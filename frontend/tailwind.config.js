@@ -9,7 +9,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: [
-          'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI',
+          '"Noto Sans SC"', '"Noto Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI',
           'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif',
         ],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
