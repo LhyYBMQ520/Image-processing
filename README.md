@@ -2,7 +2,7 @@
 
 基于 **Python + Pillow + FastAPI** 的一站式在线图像处理工具库，把 Pillow 原生支持的常用功能全部实现在网页上便捷使用。免费且无需登录、图片临时保存自动清理。
 
-> 🖼️ 前端：HTML + Tailwind CSS（本地 pnpm 构建，无 CDN）+ 原生 JS + Font Awesome 7.2.0（本地图标库）
+> 🖼️ 前端：HTML + Tailwind CSS（本地 pnpm 构建，无 CDN）+ 原生 JS + Font Awesome 7.3.1（本地图标库）
 
 ---
 
@@ -40,7 +40,7 @@
 |----|------|
 | 后端 | Python 3.12 · FastAPI · Pillow 12.x |
 | 前端 | HTML · Tailwind CSS 3.4 · 原生 JavaScript |
-| 图标 | Font Awesome Free 7.2.0（本地） |
+| 图标 | Font Awesome Free 7.3.1（本地） |
 | 配置 | config.toml（tomllib 标准库解析） |
 | 构建 | pnpm + Tailwind CLI |
 
@@ -84,7 +84,7 @@ Image-processing/
 │   ├── css/app.css           # Tailwind 编译产物
 │   ├── js/                   # api.js / app.js / tools.js / tool.js / docs.js
 │   ├── img/                  # 占位图
-│   └── fontawesome-free-7.2.0-web/   # 本地 Font Awesome 7.2.0（完整包）
+│   └── fontawesome-free-7.3.1-web/   # 本地 Font Awesome 7.3.1（Solid 字体及样式）
 │
 └── frontend/                 # Tailwind 构建目录（pnpm）
     ├── package.json
@@ -111,7 +111,7 @@ pnpm build            # 编译 → ../static/css/app.css
 # pnpm watch          # 开发时监听修改自动编译
 ```
 
-> Font Awesome 完整包已放在 `static/fontawesome-free-7.2.0-web/`，页面通过 `css/all.min.css` 引用，无需额外构建。
+> Font Awesome Free 的 Solid 字体、样式和许可证位于 `static/fontawesome-free-7.3.1-web/`，页面依次加载 `css/fontawesome.min.css` 和 `css/solid.min.css`，无需额外构建。
 
 ### 3. 启动服务
 
