@@ -70,11 +70,10 @@ def apply_rotate(im: Image.Image, params: dict) -> Image.Image:
         _check_output_size(width, height)
     fillcolor = params.get("fillcolor", "")
     fill = parse_color(fillcolor) if fillcolor else None
-    if fill is None:
+    if fill is None or im.has_transparency_data:
         im = im.convert("RGBA")
-    else:
-        if im.mode not in ("RGB", "RGBA", "L", "LA"):
-            im = im.convert("RGBA" if fill is None else "RGB")
+    elif im.mode != "RGB":
+        im = im.convert("RGB")
     return im.rotate(
         angle, resample=Image.Resampling.BICUBIC, expand=expand, fillcolor=fill
     )

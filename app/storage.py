@@ -124,7 +124,12 @@ class Storage:
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for fid in ids:
                 p = self.resolve_result(fid)
-                if p and fid not in included:
-                    z.write(p, arcname=p.name)
+                if not p:
+                    return None
+                if fid not in included:
+                    try:
+                        z.write(p, arcname=p.name)
+                    except FileNotFoundError:
+                        return None
                     included.add(fid)
         return self.save_result_bytes(buf.getvalue(), "zip") if included else None

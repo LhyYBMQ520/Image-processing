@@ -113,7 +113,7 @@ def apply_text_watermark(im: Image.Image, params: dict) -> Image.Image:
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     frac = POS.get(pos, POS["br"])
     for (x, y) in _positions(base.width, base.height, tw, th, margin, tiled, frac):
-        overlay.paste(tile, (x, y), tile)
+        overlay.alpha_composite(tile, (x, y))
 
     result = Image.alpha_composite(base, overlay)
     if im.mode == "RGBA":
@@ -142,7 +142,7 @@ def apply_image_watermark(im1: Image.Image, im2: Image.Image, params: dict) -> I
     base = im1.convert("RGBA")
     frac = POS.get(pos, POS["br"])
     for (x, y) in _positions(base.width, base.height, wm.width, wm.height, margin, tiled, frac):
-        base.paste(wm, (x, y), wm)
+        base.alpha_composite(wm, (x, y))
 
     if im1.mode == "RGBA":
         return base
@@ -167,6 +167,6 @@ def apply_border(im: Image.Image, params: dict) -> Image.Image:
         canvas = Image.new("RGBA", (im.width + pad * 2, im.height + pad * 2), (0, 0, 0, 0))
         d = ImageDraw.Draw(canvas)
         d.rounded_rectangle([0, 0, canvas.width - 1, canvas.height - 1], radius=radius, fill=rgb)
-        canvas.paste(rgba, (pad, pad), rgba)
+        canvas.paste(rgba, (pad, pad))
         return canvas
     return ImageOps.expand(rgba, border=width, fill=rgb)

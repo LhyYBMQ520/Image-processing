@@ -4,9 +4,11 @@ from __future__ import annotations
 from PIL import Image
 
 from ..config import config
+from .base import working_image
 
 
 def apply_extract(im: Image.Image, params: dict) -> Image.Image:
+    im = working_image(im)
     ch = params.get("channel", "R")
     bands = im.getbands()
     if ch == "A":

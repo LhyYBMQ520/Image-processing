@@ -46,7 +46,7 @@ function h(tag, attrs = {}, ...children) {
   }
   for (const c of children) {
     if (c == null) continue;
-    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return el;
 }

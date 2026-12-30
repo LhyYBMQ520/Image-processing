@@ -1,7 +1,7 @@
 """处理器公共辅助函数。"""
 from __future__ import annotations
 
-from PIL import Image, ImageColor
+from PIL import Image, ImageColor, features
 
 RESAMPLE_MAP = {
     "NEAREST": Image.Resampling.NEAREST,
@@ -19,10 +19,11 @@ QUANTIZE_MAP = {
     "LIBIMAGEQUANT": Image.Quantize.LIBIMAGEQUANT,
 }
 
+if not features.check_feature("libimagequant"):
+    QUANTIZE_MAP.pop("LIBIMAGEQUANT")
+
 DITHER_MAP = {
     "NONE": Image.Dither.NONE,
-    "ORDERED": Image.Dither.ORDERED,
-    "RASTERIZE": Image.Dither.RASTERIZE,
     "FLOYDSTEINBERG": Image.Dither.FLOYDSTEINBERG,
 }
 
@@ -38,10 +39,33 @@ def parse_color(value: str, default: tuple = (255, 255, 255)) -> tuple:
         return default
 
 
+def working_image(im: Image.Image) -> Image.Image:
+    """Expand palette / color keys before arithmetic, retaining transparency."""
+    if im.mode == "CMYK":
+        if im.info.get("icc_profile"):
+            from io import BytesIO
+            from PIL import ImageCms
+            try:
+                return ImageCms.profileToProfile(
+                    im, BytesIO(im.info["icc_profile"]), ImageCms.createProfile("sRGB"),
+                    outputMode="RGB",
+                )
+            except (ImageCms.PyCMSError, OSError, ValueError):
+                pass
+        return im.convert("RGB")
+    if im.mode in ("P", "PA") or "transparency" in im.info:
+        return im.convert("RGBA" if im.has_transparency_data else "RGB")
+    if im.mode.startswith("I;16"):
+        return im.convert("I").point(lambda x: x / 257).convert("L")
+    if im.mode in ("1", "I", "F"):
+        return im.convert("L")
+    return im
+
+
 def to_rgb(im: Image.Image, background: str = "white") -> Image.Image:
-    """RGBA/LA/P(带透明) 合成到纯色背景后转 RGB。"""
-    if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
-        bg = Image.new("RGBA", im.size, parse_color(background) + (255,))
+    im = working_image(im)
+    if "A" in im.getbands():
+        bg = Image.new("RGBA", im.size, parse_color(background)[:3] + (255,))
         bg.alpha_composite(im.convert("RGBA"))
         return bg.convert("RGB")
     return im.convert("RGB")

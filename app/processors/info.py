@@ -10,9 +10,14 @@ def _exif_brief(im: Image.Image) -> dict:
     except Exception:  # noqa: BLE001
         return {}
     brief = {}
-    mapping = {306: "拍摄时间", 271: "设备厂商", 272: "设备型号", 40963: "像素宽", 40962: "像素高"}
+    try:
+        sub = exif.get_ifd(34665)
+    except (OSError, ValueError, TypeError, KeyError, SyntaxError):
+        sub = {}
+    mapping = {306: "修改时间", 36867: "拍摄时间", 271: "设备厂商",
+               272: "设备型号", 40962: "像素宽", 40963: "像素高"}
     for tag, label in mapping.items():
-        v = exif.get(tag)
+        v = sub.get(tag, exif.get(tag))
         if v is not None:
             brief[label] = str(v)
     return brief

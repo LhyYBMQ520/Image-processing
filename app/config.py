@@ -28,7 +28,7 @@ _DEFAULTS: dict = {
     "upload": {
         "allowed_formats": [
             "jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff", "tif",
-            "ico", "cur", "avif", "jp2", "j2k", "pdf", "psd",
+            "ico", "cur", "avif", "jp2", "j2k", "psd",
         ],
     },
 }
@@ -54,14 +54,14 @@ cleanup_interval_seconds = 60       # 清理任务执行间隔 (秒)
 [processing]
 max_image_pixels = 89478485         # Pillow 解压炸弹阈值 (约 8947 万像素)
 draft_threshold_pixels = 4000000    # 超过该像素数的 JPEG 预览时启用 Draft 分块加载
-preview_max_dimension = 2400        # 处理前对超大型图先降采样的最长边 (0 关闭)
+preview_max_dimension = 2400        # 仅预览时降采样的最长边 (0 关闭)
 max_concurrent = 0                  # 同时处理的最大任务数，0 = 自动取 CPU 核数
 max_output_pixels = 89478485        # 单次处理允许的最大输出像素数
 max_text_length = 1000              # 文本类参数最大字符数
 
 [upload]
 # 允许上传的图片扩展名
-allowed_formats = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff", "tif", "ico", "cur", "avif", "jp2", "j2k", "pdf", "psd"]
+allowed_formats = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff", "tif", "ico", "cur", "avif", "jp2", "j2k", "psd"]
 """
 
 

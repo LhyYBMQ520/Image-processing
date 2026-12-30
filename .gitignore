@@ -222,3 +222,6 @@ __marimo__/
 
 # Local runtime configuration (generated on first startup)
 /config.toml
+
+# 本地 Bug 审计材料
+/audit/

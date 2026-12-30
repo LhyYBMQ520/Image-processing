@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .schema import Tool, Param
+from .processors.base import QUANTIZE_MAP, DITHER_MAP
 from .processors import (
     convert, geometry, filter as _filter, enhance, adjust, draw,
     composite, channels, info,
@@ -32,14 +33,14 @@ FONT_OPTS = draw.list_fonts()
 TOOLS: list[Tool] = [
     # ============ 格式转换 ============
     Tool(
-        "convert", "格式转换", "convert", "JPEG / PNG / WebP / GIF / AVIF 等 9 种格式互相转换，可调质量与压缩率。",
+        "convert", "格式转换", "convert", "支持 9 种输出格式。PDF 仅供导出下载。动图转 JPEG、BMP、ICO、PDF 时仅导出首帧，TIFF 保存为多页。ICO 最长边为 256 像素。",
         "fa-solid fa-right-left",
         params=[
             Param("format", "目标格式", "select", "PNG", options=["JPEG", "PNG", "WebP", "GIF", "BMP", "TIFF", "ICO", "AVIF", "PDF"]),
             Param("quality", "质量", "slider", 85, min=1, max=100, step=1, help="JPEG / WebP 有效"),
             Param("compress_level", "PNG 压缩级别", "slider", 6, min=0, max=9, step=1, help="仅 PNG 有效，越大体积越小"),
             Param("optimize", "优化文件体积", "bool", False, help="JPEG 重新编码优化"),
-            Param("background", "透明背景色", "color", "#ffffff", help="JPEG/PDF 不支持透明，用此颜色填充"),
+            Param("background", "透明背景色", "color", "#ffffff", help="JPEG、BMP、PDF 不支持透明，用此颜色填充"),
         ],
         code='from PIL import Image\nim = Image.open("in.png")\nim = im.convert("RGB")\nim.save("out.jpg", quality=85, optimize=True)',
         apply=convert.apply,
@@ -58,7 +59,7 @@ TOOLS: list[Tool] = [
         "resize", "调整尺寸", "geometry", "按像素调整宽高，可保持宽高比，支持多种重采样算法。",
         "fa-solid fa-up-right-and-down-left-from-center",
         params=[
-            Param("width", "宽度", "number", 800, min=1, max=20000, step=1, unit="px", help="0 表示自动"),
+            Param("width", "宽度", "number", 800, min=0, max=20000, step=1, unit="px", help="0 表示自动"),
             Param("height", "高度", "number", 0, min=0, max=20000, step=1, unit="px", help="0 表示自动"),
             Param("keep_ratio", "保持宽高比", "bool", True),
             Param("resample", "重采样算法", "select", "LANCZOS", options=RESAMPLE_OPTS),
@@ -110,7 +111,7 @@ TOOLS: list[Tool] = [
         "fa-solid fa-object-group",
         params=[
             Param("mode", "适配模式", "select", "cover",
-                  options=[{"value": "contain", "label": "contain 完整显示（留白）"}, {"value": "cover", "label": "cover 填满（裁剪）"}, {"value": "fit", "label": "fit 精确裁剪"}, {"value": "pad", "label": "pad 缩放留边"}]),
+                  options=[{"value": "contain", "label": "contain 完整缩放（不补边）"}, {"value": "cover", "label": "cover 等比填满（不裁剪）"}, {"value": "fit", "label": "fit 精确裁剪"}, {"value": "pad", "label": "pad 缩放留边"}]),
             Param("width", "宽度", "number", 400, min=1, max=8000, step=1, unit="px"),
             Param("height", "高度", "number", 400, min=1, max=8000, step=1, unit="px"),
             Param("method", "重采样算法", "select", "LANCZOS", options=RESAMPLE_OPTS),
@@ -233,8 +234,8 @@ TOOLS: list[Tool] = [
         "quantize", "减少颜色", "adjust", "把真彩色压缩为有限调色板，常用于 GIF 优化。",
         "fa-solid fa-cubes", params=[
             Param("colors", "颜色数", "slider", 64, min=2, max=256, step=1),
-            Param("method", "量化算法", "select", "MEDIANCUT", options=["MEDIANCUT", "MAXCOVERAGE", "FASTOCTREE", "LIBIMAGEQUANT"]),
-            Param("dither", "抖动算法", "select", "NONE", options=["NONE", "FLOYDSTEINBERG", "ORDERED", "RASTERIZE"]),
+            Param("method", "量化算法", "select", "MEDIANCUT", options=list(QUANTIZE_MAP)),
+            Param("dither", "抖动算法", "select", "NONE", options=list(DITHER_MAP)),
         ],
         code='from PIL import Image\nim = im.quantize(colors=64, method=Image.MEDIANCUT)',
         apply=adjust.apply_quantize,
@@ -244,7 +245,7 @@ TOOLS: list[Tool] = [
         "fa-solid fa-wave-square", params=[
             Param("gamma", "伽马值", "slider", 1.0, min=0.1, max=3, step=0.05),
         ],
-        code='lut = [int(255 * (i/255)**(1/gamma)) for i in range(256)]\nim = im.point(lut * len(im.getbands()))',
+        code='lut = [int(255 * (i/255)**(1/gamma)) for i in range(256)]\nim = im.point([v for b in im.getbands() for v in (range(256) if b == "A" else lut)])',
         apply=adjust.apply_gamma,
     ),
 
@@ -275,7 +276,7 @@ TOOLS: list[Tool] = [
             Param("margin", "边距", "slider", 20, min=0, max=200, step=1, unit="px"),
             Param("tiled", "平铺水印", "bool", False),
         ],
-        code='from PIL import Image\nbase.paste(logo, (x, y), logo)  # logo 需带 alpha 通道',
+        code='from PIL import Image\nbase = base.convert("RGBA")\nbase.alpha_composite(logo.convert("RGBA"), (x, y))',
         apply=draw.apply_image_watermark,
     ),
     Tool(

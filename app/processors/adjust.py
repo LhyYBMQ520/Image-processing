@@ -3,10 +3,19 @@ from __future__ import annotations
 
 from PIL import Image, ImageOps
 
-from .base import to_rgb, parse_color, QUANTIZE_MAP, DITHER_MAP
+from .base import working_image, parse_color, QUANTIZE_MAP, DITHER_MAP
+
+
+def _colors(im: Image.Image, operation) -> Image.Image:
+    im = working_image(im)
+    result = operation(im.convert("RGB"))
+    if "A" in im.getbands():
+        result.putalpha(im.getchannel("A"))
+    return result
 
 
 def apply_autocontrast(im: Image.Image, params: dict) -> Image.Image:
+    im = working_image(im)
     cutoff = int(float(params.get("cutoff", 0)))
     if im.mode == "RGBA":
         rgb = ImageOps.autocontrast(im.convert("RGB"), cutoff=cutoff)
@@ -19,25 +28,25 @@ def apply_autocontrast(im: Image.Image, params: dict) -> Image.Image:
 
 
 def apply_invert(im: Image.Image, params: dict) -> Image.Image:
-    return ImageOps.invert(to_rgb(im))
+    return _colors(im, ImageOps.invert)
 
 
 def apply_grayscale(im: Image.Image, params: dict) -> Image.Image:
-    return ImageOps.grayscale(im)
+    return _colors(im, ImageOps.grayscale)
 
 
 def apply_equalize(im: Image.Image, params: dict) -> Image.Image:
-    return ImageOps.equalize(to_rgb(im))
+    return _colors(im, ImageOps.equalize)
 
 
 def apply_posterize(im: Image.Image, params: dict) -> Image.Image:
     bits = int(float(params.get("bits", 4)))
-    return ImageOps.posterize(to_rgb(im), bits)
+    return _colors(im, lambda rgb: ImageOps.posterize(rgb, bits))
 
 
 def apply_solarize(im: Image.Image, params: dict) -> Image.Image:
     threshold = int(float(params.get("threshold", 128)))
-    return ImageOps.solarize(to_rgb(im), threshold)
+    return _colors(im, lambda rgb: ImageOps.solarize(rgb, threshold))
 
 
 def apply_colorize(im: Image.Image, params: dict) -> Image.Image:
@@ -45,19 +54,26 @@ def apply_colorize(im: Image.Image, params: dict) -> Image.Image:
     white = params.get("white", "#ffffff")
     mid = params.get("mid", "") or None
     mid_rgb = parse_color(mid) if mid else None
-    return ImageOps.colorize(
-        im.convert("L"),
+    return _colors(im, lambda rgb: ImageOps.colorize(
+        rgb.convert("L"),
         black=parse_color(black),
         white=parse_color(white),
         mid=mid_rgb,
-    )
+    ))
 
 
 def apply_quantize(im: Image.Image, params: dict) -> Image.Image:
     colors = int(float(params.get("colors", 256)))
     method = QUANTIZE_MAP.get(params.get("method", "MEDIANCUT"), Image.Quantize.MEDIANCUT)
     dither = DITHER_MAP.get(params.get("dither", "NONE"), Image.Dither.NONE)
-    return to_rgb(im).quantize(colors=colors, method=method, dither=dither).convert("RGB")
+
+    def reduce_colors(rgb):
+        palette = rgb.quantize(colors=colors, method=method)
+        if dither != Image.Dither.NONE:
+            palette = rgb.quantize(palette=palette, dither=dither)
+        return palette.convert("RGB")
+
+    return _colors(im, reduce_colors)
 
 
 def apply_gamma(im: Image.Image, params: dict) -> Image.Image:
@@ -68,5 +84,5 @@ def apply_gamma(im: Image.Image, params: dict) -> Image.Image:
         return im
     inv = 1.0 / gamma
     lut = [int(255 * (i / 255.0) ** inv) for i in range(256)]
-    bands = len(im.getbands())
-    return im.point(lut * bands)
+    im = working_image(im)
+    return im.point([v for b in im.getbands() for v in (range(256) if b == "A" else lut)])

@@ -5,15 +5,17 @@ import logging
 import math
 import threading
 import warnings
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 from io import BytesIO
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from PIL import Image
+from PIL import Image, ImageOps
+
+from .processors.base import working_image
 from pydantic import BaseModel, Field
 
 from .config import config
@@ -120,6 +122,8 @@ async def api_upload(files: list[UploadFile] = File(...)):
         if total_bytes > max_total_bytes:
             raise HTTPException(413, f"单次上传总大小不能超过 {config.storage['max_total_upload_size_mb']}MB")
         ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if ext == "pdf":
+            raise HTTPException(415, "PDF 仅支持导出下载，请上传图片")
         if ext not in allowed:
             raise HTTPException(415, f"不支持的文件格式 .{ext or '(无扩展名)'}")
         try:
@@ -131,6 +135,8 @@ async def api_upload(files: list[UploadFile] = File(...)):
                 with Image.open(BytesIO(data)) as im:
                     w, h = im.size
                     fmt = im.format
+                    if im.getexif().get(274) in (5, 6, 7, 8):
+                        w, h = h, w
         except (Image.DecompressionBombError, Image.DecompressionBombWarning):
             raise HTTPException(413, f"「{name}」像素过大，超出安全限制")
         except Exception:  # noqa: BLE001
@@ -142,7 +148,7 @@ async def api_upload(files: list[UploadFile] = File(...)):
         fid = storage.save_upload(data, name)
         result.append({
             "id": fid, "name": name, "width": w, "height": h,
-            "format": fmt, "url": f"/files/{fid}", "size": len(data),
+            "format": fmt, "url": _preview_url(fid, w, h), "size": len(data),
         })
     return {"files": result}
 
@@ -188,17 +194,40 @@ def _coerce(tool: Tool, params: dict) -> dict:
     return out
 
 
-def _open_image(path: Path) -> Image.Image:
-    im = Image.open(path)
-    # 大图预览优化：JPEG / JPEG2000 用 Draft 分块加载，降低解码分辨率
-    threshold = int(config.processing["draft_threshold_pixels"])
-    preview = int(config.processing["preview_max_dimension"])
-    if preview > 0 and im.width * im.height > threshold and im.format in ("JPEG", "JPEG2000"):
-        try:
-            im.draft("RGB", (preview, preview))
-        except Exception:  # noqa: BLE001
-            pass
+def _preview_url(fid: str, width: int, height: int) -> str:
+    ext = fid.rsplit(".", 1)[-1]
+    large_jpeg = (ext in ("jpeg", "jpg") and int(config.processing["preview_max_dimension"]) > 0
+                  and width * height > int(config.processing["draft_threshold_pixels"]))
+    if large_jpeg or ext in ("tiff", "tif", "jp2", "j2k", "psd", "cur"):
+        return f"/preview/{fid}"
+    return f"/files/{fid}"
+
+
+@app.get("/preview/{fid}")
+def preview_file(fid: str):
+    path = storage.resolve(fid)
+    if not path:
+        raise HTTPException(404, "文件不存在或已过期")
+    limit = int(config.processing["preview_max_dimension"])
+    with process_sem, Image.open(path) as im:
+        if limit > 0:
+            im.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+        result = working_image(ImageOps.exif_transpose(im))
+        buf = BytesIO()
+        result.save(buf, "PNG")
+        return Response(buf.getvalue(), media_type="image/png")
+
+
+def _prepare(im: Image.Image, tool: Tool) -> Image.Image:
     im.load()
+    if tool.output_type == "info" or tool.id == "gif_frames":
+        return im
+    if tool.id == "convert" and getattr(im, "n_frames", 1) > 1:
+        return im
+    if im.getexif().get(274, 1) != 1:
+        im = ImageOps.exif_transpose(im)
+    if im.mode == "CMYK" or tool.category in ("filter", "enhance", "draw", "channels"):
+        return working_image(im)
     return im
 
 
@@ -221,30 +250,27 @@ def api_process(tool_id: str, req: ProcessRequest):
             raise HTTPException(400, "文件不存在或已过期，请重新上传")
         paths.append(p)
 
-    process_sem.acquire()
     try:
-        try:
-            if tool.multi_input:
-                im1 = _open_image(paths[0])
-                im2 = _open_image(paths[1])
-                result = tool.apply(im1, im2, params)
-            else:
-                im = _open_image(paths[0])
-                result = tool.apply(im, params)
-        except Image.DecompressionBombError:
-            raise HTTPException(413, "图片像素过大，超出安全限制")
-        except Image.UnidentifiedImageError:
-            raise HTTPException(415, "无法识别的图片格式")
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-        except (OSError, SyntaxError) as e:
-            raise HTTPException(400, f"图片处理失败：{e}")
-        except Exception as e:  # noqa: BLE001 - 兜底，避免裸 500
-            logging.getLogger("uvicorn.error").exception("处理工具 %s 时出错", tool_id)
-            raise HTTPException(500, f"处理出错：{e}")
-    finally:
-        process_sem.release()
+        with process_sem, ExitStack() as stack:
+            images = [_prepare(stack.enter_context(Image.open(path)), tool) for path in paths]
+            result = tool.apply(*images, params)
+            return _save_output(tool, result)
+    except HTTPException:
+        raise
+    except Image.DecompressionBombError:
+        raise HTTPException(413, "图片像素过大，超出安全限制")
+    except Image.UnidentifiedImageError:
+        raise HTTPException(415, "无法识别的图片格式")
+    except (ValueError, NotImplementedError) as e:
+        raise HTTPException(400, str(e))
+    except (OSError, SyntaxError) as e:
+        raise HTTPException(400, f"图片处理失败：{e}")
+    except Exception as e:
+        logging.getLogger("uvicorn.error").exception("处理工具 %s 时出错", tool_id)
+        raise HTTPException(500, f"处理出错：{e}")
 
+
+def _save_output(tool: Tool, result):
     if tool.output_type == "info":
         return {"output_type": "info", "data": result}
 
@@ -256,18 +282,20 @@ def api_process(tool_id: str, req: ProcessRequest):
         save_kwargs = meta
 
     if not isinstance(result, Image.Image):
-        logging.getLogger("uvicorn.error").error("工具 %s 返回了非图像结果", tool_id)
+        logging.getLogger("uvicorn.error").error("工具 %s 返回了非图像结果", tool.id)
         raise HTTPException(500, "处理工具返回了无效结果")
     max_output_pixels = int(config.processing["max_output_pixels"])
     if result.width * result.height > max_output_pixels:
         raise HTTPException(413, f"处理结果超过 {max_output_pixels} 像素限制")
 
+    if ext == "png" and result.mode in ("CMYK", "F", "I", "PA"):
+        result = working_image(result)
     fid = storage.save_result(result, ext=ext, **save_kwargs)
     return {
         "output_type": "image",
         "id": fid,
         "ext": ext,
-        "preview_url": f"/files/{fid}",
+        "preview_url": None if ext == "pdf" else _preview_url(fid, *result.size),
         "download_url": f"/files/{fid}?download=1",
         "width": result.width,
         "height": result.height,
@@ -280,7 +308,7 @@ def api_zip(req: ZipRequest):
         raise HTTPException(400, "没有可打包的文件")
     fid = storage.make_zip(req.files)
     if fid is None:
-        raise HTTPException(400, "没有有效的处理结果可打包")
+        raise HTTPException(400, "部分处理结果不存在或已过期，请重新批量处理")
     return {"url": f"/files/{fid}", "download_url": f"/files/{fid}?download=1&name=results.zip"}
 
 
