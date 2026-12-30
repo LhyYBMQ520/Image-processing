@@ -6,6 +6,7 @@ import math
 import threading
 import warnings
 from contextlib import ExitStack, asynccontextmanager
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 
@@ -53,6 +54,7 @@ app = FastAPI(
 )
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
+templates.env.globals["today"] = date.today
 
 
 # ---------------- 请求模型 ----------------

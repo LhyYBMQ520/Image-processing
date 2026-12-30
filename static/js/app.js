@@ -1,20 +1,5 @@
-/* 主题切换、导航高亮、Toast 提示等全局交互 */
+/* 导航高亮、Toast 提示等全局交互 */
 (function () {
-  const root = document.documentElement;
-
-  function applyTheme(theme) {
-    root.classList.toggle('dark', theme === 'dark');
-  }
-
-  const toggleBtn = document.getElementById('theme-toggle');
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', () => {
-      const isDark = root.classList.contains('dark');
-      applyTheme(isDark ? 'light' : 'dark');
-      try { localStorage.setItem('theme', isDark ? 'light' : 'dark'); } catch (e) {}
-    });
-  }
-
   // 导航高亮
   const path = window.location.pathname;
   document.querySelectorAll('.nav-link').forEach((a) => {
